@@ -1,78 +1,107 @@
 # Relationship Breakup Prediction 🎀
 
-A machine learning project exploring whether relationship characteristics can help predict the probability of a breakup.
+Estimates the chance that an unmarried couple will report a breakup at the next yearly follow-up, using real survey data. Includes a notebook with the full analysis and a small web app.
 
-## Dataset
+> **For learning only.** Please don't make relationship decisions with this.
 
-This project uses the [How Couples Meet and Stay Together (HCMST)](https://data.stanford.edu/hcmst) dataset from Stanford University.
+This is a fork of [Mariia Voronina's project](https://github.com/marivrnina/relationship-breakup-prediction). See [what this fork adds](#what-this-fork-adds).
 
-The analysis focuses on 868 unmarried couples with recorded relationship outcomes.
+## Main findings
 
-## Methodology
+- Couples who rated their relationship **"excellent"** broke up far less often (13%) than those who rated it **"fair"** (51%).
+- Half of the couples together for **a year or less** had broken up by the follow-up, compared with 12% of couples together for more than 8 years.
+- **Three questions are enough:** relationship quality, years together and living together. Age difference, meeting online and meeting through friends did not improve the score.
 
-- Data cleaning and preprocessing
-- Feature selection
-- Missing value imputation and feature scaling
-- Stratified train-test split
-- Logistic Regression
-- Probability estimation
-- Permutation feature importance
-- Model evaluation
+![Breakup rate by relationship duration](images/breakup_by_duration.png)
 
-## Input Features
+## Results
 
-- Relationship quality
-- Relationship duration
-- Age difference
-- Living arrangements
-- Whether the couple met online
-- Whether the couple met through friends
+Average over 50 test splits (5-fold cross-validation, repeated 10 times):
 
-## Model Performance
+| Model | ROC AUC | Average precision | Brier score (lower is better) |
+|---|---:|---:|---:|
+| Always predict the average risk | 0.500 | 0.251 | 0.188 |
+| Logistic regression, 6 questions | 0.771 ± 0.044 | 0.546 | 0.154 |
+| **Logistic regression, 3 questions (used in the app)** | **0.782 ± 0.042** | **0.560** | **0.153** |
+| Random forest | 0.782 ± 0.034 | 0.549 | 0.152 |
+| Gradient boosting | 0.776 ± 0.031 | 0.525 | 0.155 |
 
-| Metric | Score |
-|---|---:|
-| ROC AUC | 0.740 |
-| Average Precision | 0.504 |
-| Baseline Average Precision | 0.249 |
+The models score about the same, so the app uses the simplest one, which is also the easiest to explain.
 
-## Visualizations
+On the notebook's single test split, the 6-question model has a ROC AUC of 0.740. With a 50% cut-off it finds only 16 of 54 breakups, so the app shows a **risk percentage** instead of a yes/no answer.
 
-The project includes 11 pink visualizations, including:
+![Predicted and observed breakup rates by risk group](images/predicted_vs_observed.png)
 
-- Relationship outcome distribution
-- Breakup probability by relationship duration
-- ROC curve
-- Precision–recall curve
-- Confusion matrix
-- Feature importance
-- Predicted vs. observed breakup rates
-- Interactive 3D probability surfaces
-- 3D scatter plot
-- Individual outcome prediction
+## Run it
 
-## Technologies
-
-Python · Pandas · NumPy · Scikit-learn · Matplotlib · Plotly
-
-## Installation
+You need Python 3.11 or newer.
 
 ```bash
-pip install pandas numpy scikit-learn matplotlib plotly
+git clone https://github.com/rahulns86/relationship-breakup-prediction.git
+cd relationship-breakup-prediction
+python -m venv .venv
 ```
 
-Open the Jupyter notebook and run all cells.
+Activate the environment:
+
+```bash
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS or Linux
+```
+
+Install the packages and start the app:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+The trained model is included, so the app works without the survey data.
+
+To repeat the analysis, open `Relationship_Prediction.ipynb` and run all cells. The notebook looks for the data in `data/`, then in your Downloads folder, and otherwise tries to download it. If the download fails, get the Stata file from [Stanford](https://data.stanford.edu/hcmst) and put the `.dta` file in `data/`.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `Relationship_Prediction.ipynb` | Data preparation, model comparison and charts |
+| `app.py` | Streamlit web app |
+| `model.joblib` | Trained model used by the app |
+| `requirements.txt` | Python packages |
+| `images/` | Charts shown in this README |
+
+## How it works
+
+1. Keep unmarried couples whose follow-up result is known: **868 couples, 25.1% broke up**.
+2. Treat negative survey codes as missing and fill gaps with the median.
+3. Compare the models with repeated cross-validation.
+4. Train the chosen model on all 868 couples and save it for the app.
 
 ## Limitations
 
-The model estimates breakup probability by the next annual survey follow-up. It does not predict an exact breakup date or determine the future of an individual relationship.
+- The data is from US couples surveyed in **2009–2010** and may not fit couples today.
+- More than half of the unmarried respondents (1,196 of 2,071) have no recorded follow-up result. If they differ from the others, the results are biased.
+- Survey weights are not used, so 25.1% is not the breakup rate of the whole population.
+- The results show patterns, not causes. Moving in together will not necessarily prevent a breakup.
+- The model has not been tested on a second dataset.
 
-This project is intended for educational purposes.
+## What this fork adds
 
-## Data Source
+The original project by Mariia Voronina includes the idea, the dataset choice, the logistic regression model and the pink charts. This fork adds:
 
-Rosenfeld, M. J., Thomas, R. J., and Falcon, M. (2018). *How Couples Meet and Stay Together*. Stanford University Libraries.
+- repeated cross-validation and a comparison of models
+- a check of the relationship quality scale
+- a data loader that uses a local copy of the file before trying the download
+- a saved model and a Streamlit web app
+- `requirements.txt` and setup instructions
 
----
+## Data source
 
-Created by Mariia Voronina | [@_girlyml_](https://www.instagram.com/_girlyml_/)
+Rosenfeld, Michael J., Reuben J. Thomas and Maja Falcon (2018). *How Couples Meet and Stay Together*. Stanford Libraries. https://data.stanford.edu/hcmst
+
+The survey data is not included in this repository. Please follow Stanford's terms of use.
+
+## Credits
+
+- Original project: Mariia Voronina, [GitHub](https://github.com/marivrnina) · [@_girlyml_](https://www.instagram.com/_girlyml_/)
+- This fork: Rahul N Sagar, [GitHub](https://github.com/rahulns86) · [LinkedIn](https://www.linkedin.com/in/rahul-n-sagar-340032b)
